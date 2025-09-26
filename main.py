@@ -2,6 +2,12 @@ import subprocess
 import webbrowser
 from pathlib import Path
 
+'''
+覆盖导入simulation.log 并执行main.py即可在浏览器可视化检查日志
+'''
+
+
+
 # 定义脚本路径和HTML文件路径
 SCRIPT_PATH = Path("scripts/parse_log.py")
 HTML_PATH = Path("frontend/index.html").resolve()
