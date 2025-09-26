@@ -4,6 +4,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     const tickSelect = document.getElementById('tickSelect');
     const agentSelect = document.getElementById('agentSelect');
+    // ▼▼▼ 修改开始 (1/5): 获取搜索框元素 ▼▼▼
+    const agentSearch = document.getElementById('agentSearch');
+    // ▲▲▲ 修改结束 (1/5) ▲▲▲
     const tickSummary = document.getElementById('tickSummary');
     const agentSubtitle = document.getElementById('agentModuleSubtitle');
     const agentContainer = document.getElementById('agentSubmodules');
@@ -31,7 +34,6 @@
         if (!isResizing) return;
         
         const width = startWidth + (e.clientX - startX);
-        // 限制最小和最大宽度
         const minWidth = 200;
         const maxWidth = window.innerWidth * 0.8;
         
@@ -54,12 +56,12 @@
       agent: {
         container: agentContainer,
         submodules: [
+          { key: 'perceive', label: 'Perceive' },
           { key: 'plan', label: 'Plan' },
           { key: 'act', label: 'Act' },
           { key: 'reflect', label: 'Reflect' },
-          { key: 'perceive', label: 'Perceive' },
-          { key: 'profile', label: 'Profile' },
           { key: 'state', label: 'State' },
+          { key: 'profile', label: 'Profile' },
         ],
       },
       environment: {
@@ -112,13 +114,24 @@
       return (prioritized || data.ticks[0] || {}).key || '';
     }
 
+    // ▼▼▼ 修改开始 (2/5): 实现搜索过滤逻辑 ▼▼▼
     function updateAgentOptions(tickKey, preserveSelection = true) {
       const tick = tickMap.get(tickKey);
-      if (!tick) {
-        return;
-      }
+      if (!tick) return;
 
-      const previous = preserveSelection ? currentAgentId : '__all__';
+      const allAgents = tick.agent_ids || [];
+      const query = agentSearch.value.trim().toLowerCase();
+      const keywords = query.split(' ').filter(k => k);
+
+      // 根据关键词过滤 agents
+      const filteredAgents = keywords.length === 0
+        ? allAgents
+        : allAgents.filter(agentId => {
+            const agentNameLower = agentId.toLowerCase();
+            return keywords.every(keyword => agentNameLower.includes(keyword));
+          });
+      
+      const previousAgentId = preserveSelection ? currentAgentId : '__all__';
       agentSelect.innerHTML = '';
 
       const allOption = document.createElement('option');
@@ -126,21 +139,26 @@
       allOption.textContent = '全部 Agent';
       agentSelect.appendChild(allOption);
 
-      (tick.agent_ids || []).forEach((agentId) => {
+      filteredAgents.forEach((agentId) => {
         const option = document.createElement('option');
         option.value = agentId;
         option.textContent = agentId;
         agentSelect.appendChild(option);
       });
 
-      if (previous !== '__all__' && (tick.agent_ids || []).includes(previous)) {
-        agentSelect.value = previous;
-        currentAgentId = previous;
+      // 如果之前的选项仍在过滤后的列表中，则保留
+      if (filteredAgents.includes(previousAgentId)) {
+        agentSelect.value = previousAgentId;
       } else {
+        // 否则，重置为“全部 Agent”，并触发一次重绘
         agentSelect.value = '__all__';
-        currentAgentId = '__all__';
+        if (currentAgentId !== '__all__') {
+          currentAgentId = '__all__';
+          render();
+        }
       }
     }
+    // ▲▲▲ 修改结束 (2/5) ▲▲▲
 
     function createSummaryItem(label, value) {
       const wrapper = document.createElement('div');
@@ -158,14 +176,14 @@
       return wrapper;
     }
 
+    // ▼▼▼ 修改开始 (3/5): 精简摘要内容 ▼▼▼
     function renderSummary(tick) {
       tickSummary.innerHTML = '';
       const totalAction = Object.values(tick.action || {}).reduce((sum, arr) => sum + (arr?.length || 0), 0);
       const totalEnvironment = Object.values(tick.environment || {}).reduce((sum, arr) => sum + (arr?.length || 0), 0);
 
+      // 只保留指定的摘要项
       const items = [
-        createSummaryItem('当前 Tick', tick.label),
-        createSummaryItem('Run', `#${tick.run}`),
         createSummaryItem('Agent 数量', String((tick.agent_ids || []).length)),
         createSummaryItem('日志总数', String((tick.logs || []).length)),
         createSummaryItem('未分类', String((tick.uncategorized || []).length)),
@@ -175,6 +193,7 @@
 
       items.forEach((item) => tickSummary.appendChild(item));
     }
+    // ▲▲▲ 修改结束 (3/5) ▲▲▲
 
     function renderModule(submoduleConfig, dataByKey) {
       const container = submoduleConfig.container;
@@ -211,9 +230,89 @@
       });
     }
 
+    // 创建或获取悬浮窗元素
+    let popup = document.getElementById('logPopup');
+    if (!popup) {
+      popup = document.createElement('div');
+      popup.id = 'logPopup';
+      popup.className = 'log-popup';
+      document.body.appendChild(popup);
+    }
+
+    // 修改悬浮窗的点击事件逻辑
+    document.addEventListener('click', (e) => {
+      const logEntry = e.target.closest('.log-entry');
+      const isInsidePopup = popup.contains(e.target);
+      const isSlider = e.target.closest('.submodule'); // 检查是否点击了滑块区域
+
+      if (logEntry) {
+        // 点击日志条目时显示悬浮窗
+        const rect = logEntry.getBoundingClientRect();
+
+        // 创建新的元素而不是克隆，以确保样式不被继承
+        const popupContent = document.createElement('div');
+
+        // 复制元数据
+        const meta = document.createElement('div');
+        meta.className = 'log-meta';
+        const originalMeta = logEntry.querySelector('.log-meta');
+        originalMeta.childNodes.forEach(node => {
+          const clone = node.cloneNode(true);
+          meta.appendChild(clone);
+        });
+
+        // 创建完整的消息内容
+        const message = document.createElement('div');
+        message.className = 'log-message';
+        message.textContent = logEntry.querySelector('.log-message').textContent;
+
+        // 添加到弹出窗
+        popup.innerHTML = '';
+        popup.appendChild(meta);
+        popup.appendChild(message);
+
+        // 先将悬浮窗添加到DOM以获取其实际尺寸
+        popup.style.visibility = 'hidden';
+        popup.classList.add('visible');
+
+        // 延迟计算位置，确保能获取正确的尺寸
+        requestAnimationFrame(() => {
+          // 优先显示在点击位置的上方
+          let left = e.clientX - (popup.offsetWidth / 2); // 水平居中对齐
+          let top = e.clientY - popup.offsetHeight - 10; // 默认在上方
+
+          // 确保不超出视窗边界
+          const maxRight = window.innerWidth - popup.offsetWidth - 10;
+          const minLeft = 10;
+
+          // 水平方向调整
+          left = Math.min(Math.max(left, minLeft), maxRight);
+
+          // 如果上方空间不够，则显示在下方
+          if (top < 10) {
+            top = e.clientY + 10;
+          }
+
+          popup.style.left = left + 'px';
+          popup.style.top = top + 'px';
+          popup.style.visibility = 'visible';
+        });
+
+        popup.classList.add('visible');
+        e.stopPropagation();
+      } else if (!isInsidePopup && !isSlider) {
+        // 点击其他区域且非滑块时隐藏悬浮窗
+        popup.classList.remove('visible');
+        popup.style.visibility = 'hidden'; // 确保完全隐藏
+        popup.innerHTML = ''; // 清空内容
+      }
+    });
+
+    // 修改日志条目创建函数
     function createLogEntry(entry) {
       const item = document.createElement('li');
       item.className = `log-entry level-${(entry.level || '').toLowerCase()}`;
+      item.style.cursor = 'pointer'; // 添加指针样式表明可点击
 
       const meta = document.createElement('div');
       meta.className = 'log-meta';
@@ -254,7 +353,6 @@
     function renderLogPanel(tick) {
       const allLogs = [];
       
-      // 收集不同类型的日志
       if (tick.agent) {
         Object.values(tick.agent).forEach(agentData => {
           Object.values(agentData).forEach(logs => {
@@ -291,22 +389,18 @@
         }
       });
 
-      // 按时间戳排序
       allLogs.sort((a, b) => {
         return (a.timestamp || '').localeCompare(b.timestamp || '');
       });
 
-      // 更新标题中的tick显示
       logPanelTick.textContent = tick.label;
 
-      // 渲染到面板，移除多余的空格和换行
       logPanel.innerHTML = allLogs.map(log => {
         const timestamp = log.timestamp ? `[${log.timestamp}]` : '';
         const message = log.message || '';
         return `<div class="log-panel-entry type-${log.type || 'default'}">${timestamp}${message}</div>`;
       }).join('');
 
-      // 滚动到顶部
       logPanel.scrollTop = 0;
     }
 
@@ -321,16 +415,25 @@
       renderLogPanel(tick);
     }
 
+    // ▼▼▼ 修改开始 (4/5): 切换 Tick 时清空搜索框 ▼▼▼
     function onTickChange(event) {
       currentTickKey = event.target.value;
+      agentSearch.value = ''; // 清空搜索框
       updateAgentOptions(currentTickKey, true);
       render();
     }
+    // ▲▲▲ 修改结束 (4/5) ▲▲▲
 
     function onAgentChange(event) {
       currentAgentId = event.target.value;
       render();
     }
+    
+    // ▼▼▼ 修改开始 (5/5): 为搜索框添加事件监听 ▼▼▼
+    function onAgentSearch() {
+        updateAgentOptions(currentTickKey, true);
+    }
+    // ▲▲▲ 修改结束 (5/5) ▲▲▲
 
     populateTickSelect();
     currentTickKey = findDefaultTickKey();
@@ -343,6 +446,9 @@
 
     tickSelect.addEventListener('change', onTickChange);
     agentSelect.addEventListener('change', onAgentChange);
+    // ▼▼▼ 修改开始 (5/5): 为搜索框添加事件监听 ▼▼▼
+    agentSearch.addEventListener('input', onAgentSearch);
+    // ▲▲▲ 修改结束 (5/5) ▲▲▲
 
     // 添加一个固定在底部的进度条容器
     const progressBar = document.createElement('div');
@@ -361,23 +467,21 @@
 
     document.body.appendChild(progressBar);
 
-    // 添加进度条的滑块
     const progressSlider = document.createElement('input');
     progressSlider.type = 'range';
     progressSlider.min = '0';
     progressSlider.max = data.ticks.length - 1;
     progressSlider.value = '0';
+    progressSlider.step = '1'; // 设置步长为1
     progressSlider.style.width = '80%';
     progressBar.appendChild(progressSlider);
 
-    // 在进度条左侧添加显示当前 tick 名的元素
     const tickLabel = document.createElement('span');
     tickLabel.id = 'tickLabel';
     tickLabel.style.marginRight = '10px';
     tickLabel.textContent = data.ticks[0]?.label || 'N/A';
     progressBar.insertBefore(tickLabel, progressSlider);
 
-    // 监听滑块的拖动事件
     progressSlider.addEventListener('input', (event) => {
       const tickIndex = parseInt(event.target.value, 10);
       const tickKey = data.ticks[tickIndex].key;
@@ -388,22 +492,26 @@
       render();
     });
 
-    // 监听键盘左右方向键事件
     window.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault(); // 防止默认的滚动行为
+        
         let newValue = parseInt(progressSlider.value, 10);
         if (event.key === 'ArrowLeft') {
-          newValue = Math.max(0, newValue - 1);
+          newValue = Math.max(0, newValue - 1); // 每次只移动一个tick
         } else if (event.key === 'ArrowRight') {
-          newValue = Math.min(data.ticks.length - 1, newValue + 1);
+          newValue = Math.min(data.ticks.length - 1, newValue + 1); // 每次只移动一个tick
         }
-        progressSlider.value = newValue;
-        const tickKey = data.ticks[newValue].key;
-        tickSelect.value = tickKey;
-        currentTickKey = tickKey;
-        tickLabel.textContent = data.ticks[newValue]?.label || 'N/A';
-        updateAgentOptions(currentTickKey, true);
-        render();
+        
+        if (newValue !== parseInt(progressSlider.value, 10)) {
+          progressSlider.value = newValue;
+          const tickKey = data.ticks[newValue].key;
+          tickSelect.value = tickKey;
+          currentTickKey = tickKey;
+          tickLabel.textContent = data.ticks[newValue]?.label || 'N/A';
+          updateAgentOptions(currentTickKey, true);
+          render();
+        }
       }
     });
 

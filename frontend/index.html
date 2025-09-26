@@ -23,17 +23,20 @@
 
       <section class="controls" aria-label="筛选条件">
         <label class="control">
-          <span>Run</span>
+          <span>Run Tick</span>
           <select id="tickSelect"></select>
         </label>
         <label class="control">
           <span>Agent</span>
           <select id="agentSelect"></select>
         </label>
+        <label class="control">
+          <span>Search Agent</span>
+          <input type="search" id="agentSearch" placeholder="输入关键词过滤..." />
+        </label>
+        
+        <div id="tickSummary" class="tick-summary" aria-live="polite"></div>
       </section>
-
-      <section id="tickSummary" class="tick-summary" aria-live="polite"></section>
-
       <main class="modules-grid">
         <section id="agentModule" class="module-card" aria-label="Agent 模块">
           <div class="module-header">

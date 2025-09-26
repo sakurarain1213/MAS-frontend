@@ -126,6 +126,7 @@ body.resizing {
   max-width: 720px;
 }
 
+/* ▼▼▼ 修改开始 ▼▼▼ */
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -134,6 +135,7 @@ body.resizing {
   border-radius: 16px;
   background-color: rgba(15, 23, 42, 0.55);
   border: 1px solid var(--border);
+  align-items: flex-start;
 }
 
 .control {
@@ -145,7 +147,8 @@ body.resizing {
   color: var(--muted);
 }
 
-.control select {
+.control select,
+.control input[type="search"] { /* 应用相同样式到搜索框 */
   appearance: none;
   padding: 10px 14px;
   border-radius: 10px;
@@ -154,23 +157,27 @@ body.resizing {
   color: var(--text);
   font-size: 1rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  width: 100%; /* 确保输入框填满其容器 */
 }
 
-.control select:focus {
+.control select:focus,
+.control input[type="search"]:focus { /* 应用相同样式到搜索框 */
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
 }
 
 .tick-summary {
-  padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: rgba(15, 23, 42, 0.55);
+  /* 新样式，作为 .controls 的子元素 */
   display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  width: 100%;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 8px;
 }
+/* ▲▲▲ 修改结束 ▲▲▲ */
 
 .tick-summary .summary-item {
   display: flex;
@@ -189,9 +196,9 @@ body.resizing {
 }
 
 .modules-grid {
-  display: grid;
+  display: flex;
+  flex-direction: column; /* 改为纵向排列 */
   gap: 24px;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 
 .module-card {
@@ -203,8 +210,8 @@ body.resizing {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  height: 420px;
-  overflow-y: auto;
+  height: 600px; /* 设置固定高度 */
+  max-height: 80vh; /* 设置最大高度为视窗高度的80% */
 }
 
 .module-header {
@@ -226,8 +233,13 @@ body.resizing {
 
 .submodule-list {
   display: flex;
-  flex-direction: column;
+  flex-direction: row; /* 保持横向排列 */
   gap: 12px;
+  overflow-x: auto; /* 允许横向滚动 */
+  overflow-y: hidden; /* 防止垂直滚动 */
+  padding-bottom: 16px; /* 为滚动条留出空间 */
+  scroll-snap-type: x mandatory; /* 增强滚动体验 */
+  flex: 1; /* 占据剩余空间 */
 }
 
 .submodule {
@@ -235,10 +247,12 @@ body.resizing {
   border-radius: 12px;
   padding: 12px 14px;
   background: rgba(15, 23, 42, 0.35);
-  height: 220px;
+  height: 100%; /* 使用全高 */
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  width: 280px;
+  flex-shrink: 0;
+  scroll-snap-align: start;
 }
 
 .submodule h3 {
@@ -263,7 +277,9 @@ body.resizing {
   flex-direction: column;
   gap: 8px;
   flex: 1;
-  overflow-y: auto;
+  overflow-y: auto; /* 允许垂直滚动 */
+  min-height: 0; /* 重要：允许内容溢出时可以滚动 */
+  max-height: calc(100% - 40px); /* 减去标题的高度 */
 }
 
 .log-entry {
@@ -273,6 +289,8 @@ body.resizing {
   background: rgba(30, 41, 59, 0.55);
   transition: border-color 0.2s ease, background 0.2s ease;
   overflow: hidden;
+  flex-shrink: 0; /* 防止被压缩 */
+  min-height: fit-content; /* 确保高度适应内容 */
 }
 
 .log-entry:hover {
@@ -326,6 +344,7 @@ body.resizing {
   -webkit-box-orient: vertical;
   -moz-box-orient: vertical;
   box-orient: vertical;
+  max-height: calc(1.45em * 6); /* 限制最大高度为6行 */
 }
 
 .placeholder {
@@ -347,4 +366,75 @@ body.resizing {
   .module-card {
     padding: 16px;
   }
+}
+
+/* 自定义滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent; /* 将轨道背景设置为透明 */
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.3); /* 滑块颜色使用半透明的灰色 */
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.5); /* 鼠标悬浮时颜色加深 */
+}
+
+/* 日志详情页的悬浮窗样式 */
+.log-popup {
+  position: fixed;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  width: 480px; /* 固定宽度 */
+  max-width: 90vw; /* 在小屏幕上自适应 */
+  min-height: 100px; /* 最小高度 */
+  max-height: 80vh; /* 最大高度限制 */
+  height: auto; /* 高度自适应内容 */
+  overflow-y: auto; /* 当内容超过最大高度时允许滚动 */
+  z-index: 1000;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent; /* Firefox */
+}
+
+.log-popup.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.log-popup .log-meta {
+  margin-bottom: 12px;
+}
+
+.log-popup .log-message {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+  display: block !important; /* 覆盖原有的 -webkit-box 显示 用于解除最大文本限制 */
+  -webkit-line-clamp: unset !important;
+  -moz-line-clamp: unset !important;
+  line-clamp: unset !important;
+  -webkit-box-orient: unset !important;
+  -moz-box-orient: unset !important;
+  box-orient: unset !important;
+  max-height: none !important; /* 移除最大高度限制 */
+  overflow: visible !important; /* 确保内容可见 */
+}
+
+/* 底部进度条样式 */
+#progressBar input[type="range"] {
+  accent-color: #2c2c2c; /* 改为深黑色 */
 }
