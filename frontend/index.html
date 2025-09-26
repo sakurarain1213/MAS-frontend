@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAS 模拟日志可视化</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="logPanel" class="log-panel">
+      <div class="log-panel-header">
+        <span>完整日志</span>
+        <span id="logPanelTick" class="log-panel-tick"></span>
+      </div>
+      <div class="log-panel-content"></div>
+      <div class="resizer" id="panelResizer"></div>
+    </div>
+    <div class="app">
+      <header class="app-header">
+        <h1>MAS 模拟日志可视化</h1>
+        <p>按 Tick 与 Agent 维度浏览日志，快速定位 agent、环境、行动与系统事件。</p>
+      </header>
+
+      <section class="controls" aria-label="筛选条件">
+        <label class="control">
+          <span>Run</span>
+          <select id="tickSelect"></select>
+        </label>
+        <label class="control">
+          <span>Agent</span>
+          <select id="agentSelect"></select>
+        </label>
+      </section>
+
+      <section id="tickSummary" class="tick-summary" aria-live="polite"></section>
+
+      <main class="modules-grid">
+        <section id="agentModule" class="module-card" aria-label="Agent 模块">
+          <div class="module-header">
+            <h2>Agent</h2>
+            <span id="agentModuleSubtitle" class="module-subtitle"></span>
+          </div>
+          <div id="agentSubmodules" class="submodule-list"></div>
+        </section>
+
+        <section id="environmentModule" class="module-card" aria-label="Environment 模块">
+          <div class="module-header">
+            <h2>Environment</h2>
+          </div>
+          <div id="environmentSubmodules" class="submodule-list"></div>
+        </section>
+
+        <section id="actionModule" class="module-card" aria-label="Action 模块">
+          <div class="module-header">
+            <h2>Action</h2>
+          </div>
+          <div id="actionSubmodules" class="submodule-list"></div>
+        </section>
+
+        <section id="systemModule" class="module-card" aria-label="System 模块">
+          <div class="module-header">
+            <h2>System</h2>
+          </div>
+          <div id="systemSubmodules" class="submodule-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="data/logData.js" defer></script>
+    <script src="app.js" defer></script>
+  </body>
+</html>
